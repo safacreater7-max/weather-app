@@ -1,0 +1,69 @@
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.io.*;
+import java.net.*;
+import org.json.JSONObject;
+
+public class WeatherApp {
+    private static final String API_KEY = "YOUR_API_KEY"; // Replace with your API key
+
+    public static void main(String[] args) {
+        JFrame frame = new JFrame("Weather App");
+        JTextField cityField = new JTextField(15);
+        JButton getWeatherButton = new JButton("Get Weather");
+        JTextArea weatherOutput = new JTextArea(5, 20);
+        weatherOutput.setEditable(false);
+
+        JPanel panel = new JPanel();
+        panel.add(new JLabel("City:"));
+        panel.add(cityField);
+        panel.add(getWeatherButton);
+
+        frame.add(panel, BorderLayout.NORTH);
+        frame.add(new JScrollPane(weatherOutput), BorderLayout.CENTER);
+
+        getWeatherButton.addActionListener(e -> {
+            String city = cityField.getText().trim();
+            if (!city.isEmpty()) {
+                String weatherInfo = fetchWeather(city);
+                weatherOutput.setText(weatherInfo);
+            }
+        });
+
+        frame.setSize(400, 300);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setVisible(true);
+    }
+
+    private static String fetchWeather(String city) {
+        StringBuilder result = new StringBuilder();
+        try {
+            String urlString = "https://api.openweathermap.org/data/2.5/weather?q=" +
+                    URLEncoder.encode(city, "UTF-8") + "&appid=" + API_KEY + "&units=metric";
+            URL url = new URL(urlString);
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("GET");
+
+            BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+            String line;
+            StringBuilder json = new StringBuilder();
+            while ((line = reader.readLine()) != null) json.append(line);
+            reader.close();
+
+            JSONObject obj = new JSONObject(json.toString());
+            JSONObject main = obj.getJSONObject("main");
+            JSONObject weather = obj.getJSONArray("weather").getJSONObject(0);
+
+            result.append("City: ").append(city).append("\n");
+            result.append("Temperature: ").append(main.getDouble("temp")).append(" °C\n");
+            result.append("Humidity: ").append(main.getInt("humidity")).append("%\n");
+            result.append("Weather: ").append(weather.getString("main")).append(" - ")
+                    .append(weather.getString("description")).append("\n");
+
+        } catch (Exception e) {
+            result.append("Error: Could not fetch weather.");
+        }
+        return result.toString();
+    }
+}
